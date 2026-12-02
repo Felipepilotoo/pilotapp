@@ -11,6 +11,7 @@ namespace PilotApp
         public double Pressure;              // kPa
         public double Wear;                  // 0..1 (1 = novo)
         public double BrakeTemp;             // °C
+        public double BrakePressure;         // 0..1 (pressão na roda, já com o ABS)
         public double Load;                  // N
         public bool Flat, Detached;
         public double AvgTemp { get { return (TempL + TempC + TempR) / 3.0; } }
@@ -56,6 +57,7 @@ namespace PilotApp
         public int Gear, MaxGears;
         public double Rpm, MaxRpm, WaterTemp, OilTemp;
         public double Throttle, Brake, Clutch, Steering; // entradas do piloto (sem filtro)
+        public double FilteredThrottle, FilteredBrake;   // o que chega no carro (depois do TC / ABS)
         public double SteeringTorque;                    // Nm na coluna de direção
         public double SteeringRangeDeg;
         public double Fuel, FuelCapacity;

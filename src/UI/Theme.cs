@@ -173,6 +173,47 @@ namespace PilotApp
                                       : string.Format("{0}:{1:00}", ts.Minutes, ts.Seconds);
         }
 
+        /// <summary>Cor de destaque do controle de tração na linha do acelerador.</summary>
+        public static readonly Color Tc = Color.FromArgb(255, 214, 10);
+        /// <summary>Cor de destaque do ABS na linha do freio.</summary>
+        public static readonly Color Abs = Color.FromArgb(56, 225, 255);
+
+        /// <summary>
+        /// Desenha a linha inteira na cor normal e, por cima, mais grossa e na cor de destaque,
+        /// os trechos em que <paramref name="flags"/>[i] tem o bit <paramref name="bit"/>.
+        /// </summary>
+        public static void HighlightLine(Graphics g, PointF[] pts, byte[] flags, byte bit, Color normal, Color highlight, float width)
+        {
+            if (pts.Length < 2) return;
+            using (var pen = new Pen(normal, width) { LineJoin = LineJoin.Round }) g.DrawLines(pen, pts);
+            using (var glow = new Pen(Color.FromArgb(70, highlight), width * 3.2f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var pen = new Pen(highlight, width * 1.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                int i = 0;
+                while (i < pts.Length)
+                {
+                    if ((flags[i] & bit) == 0) { i++; continue; }
+                    int start = Math.Max(0, i - 1);
+                    while (i < pts.Length && (flags[i] & bit) != 0) i++;
+                    int end = Math.Min(pts.Length - 1, i);
+                    if (end - start >= 1)
+                    {
+                        var seg = new PointF[end - start + 1];
+                        Array.Copy(pts, start, seg, 0, seg.Length);
+                        g.DrawLines(glow, seg);
+                        g.DrawLines(pen, seg);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Luzinha "TC"/"ABS" que acende quando o auxílio atua.</summary>
+        public static void AidLight(Graphics g, RectangleF r, string label, bool on, Color c)
+        {
+            FillRound(g, on ? c : Color.FromArgb(40, 255, 255, 255), r, 4);
+            Draw(g, label, F(10, true), on ? Color.Black : Muted, r, ContentAlignment.MiddleCenter);
+        }
+
         public static void Setup(Graphics g)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;

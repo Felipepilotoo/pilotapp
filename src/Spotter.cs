@@ -67,7 +67,8 @@ namespace PilotApp
                 double lx = o[0] * dx + o[3] * dy + o[6] * dz;
                 double lz = o[2] * dx + o[5] * dy + o[8] * dz;
                 double fwd = -lz, right = sideSign * lx;
-                if (Math.Abs(fwd) > 80 || Math.Abs(right) > 30) continue;
+                double reach = Math.Max(80, cfg.RadarRange * 1.2); // o radar enxerga até o alcance escolhido
+                if (Math.Abs(fwd) > reach || Math.Abs(right) > Math.Max(30, cfg.RadarRange)) continue;
 
                 double dist = Math.Sqrt(fwd * fwd + right * right);
                 if (dist < NearestDist) NearestDist = dist;

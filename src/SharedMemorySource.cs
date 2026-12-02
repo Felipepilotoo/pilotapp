@@ -267,6 +267,8 @@ namespace PilotApp
             s.Brake = D(tel, o + 396);
             s.Steering = D(tel, o + 404);
             s.Clutch = D(tel, o + 412);
+            s.FilteredThrottle = D(tel, o + 420);
+            s.FilteredBrake = D(tel, o + 428);
             s.SteeringTorque = D(tel, o + 452);
             s.Fuel = D(tel, o + 524);
             s.MaxRpm = D(tel, o + 532);
@@ -292,6 +294,7 @@ namespace PilotApp
                 int b = o + WheelBase + w * WheelSize;
                 var wd = s.Wheels[w];
                 wd.BrakeTemp = D(tel, b + 24) - K;
+                wd.BrakePressure = D(tel, b + 32);
                 wd.Load = D(tel, b + 104);
                 wd.Pressure = D(tel, b + 120);
                 wd.TempL = D(tel, b + 128) - K;

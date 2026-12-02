@@ -247,6 +247,11 @@ namespace PilotApp
             s.Throttle = braking ? 0 : (pSpeed >= vProf[IndexAt(pDist)] * 0.98 ? 0.55 + 0.2 * Math.Sin(t * 3) : 1.0);
             s.Brake = braking ? Math.Min(1, (prevSpeed - pSpeed) / 0.016 / 14) : 0;
             s.Clutch = 0;
+            // simulação de auxílios: TC na saída das curvas lentas, ABS nas frenagens fortes
+            bool tc = !braking && s.Throttle >= 0.99 && pSpeed > 8 && pSpeed < 52 && pSpeed > prevSpeed + 0.01;
+            bool abs = s.Brake > 0.6;
+            s.FilteredThrottle = tc ? s.Throttle * (0.62 + 0.18 * Math.Sin(t * 31)) : s.Throttle;
+            s.FilteredBrake = abs ? s.Brake * (0.78 + 0.14 * Math.Sin(t * 43)) : s.Brake;
             s.Steering = Math.Max(-1, Math.Min(1, steerSmooth / 6.0));
             s.SteeringTorque = s.Steering * 9 + Math.Sin(t * 13) * 0.6;
             torquePeak = Math.Max(torquePeak, Math.Abs(s.SteeringTorque));
@@ -266,6 +271,7 @@ namespace PilotApp
                 wd.Pressure = 172 + (h - 70) * 0.35;
                 wd.Wear = wear - (w < 2 ? 0.01 : 0);
                 wd.BrakeTemp = 300 + s.Brake * 450 + Math.Sin(t * 0.5 + w) * 20;
+                wd.BrakePressure = s.FilteredBrake * (w < 2 ? 0.55 : 0.45) * (s.Brake > 0.6 ? 0.85 + 0.15 * Math.Sin(t * 37 + w * 1.7) : 1);
                 wd.Load = 4000;
             }
 

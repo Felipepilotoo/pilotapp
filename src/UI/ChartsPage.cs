@@ -38,14 +38,30 @@ namespace PilotApp
         {
             var a = Theme.Card(g, r, "Entradas — últimos 20 segundos");
             var en = Main.EngineRef;
-            Legend(g, a.Right - 420, r.Y + 9, "Acelerador", Theme.Green, "Freio", Theme.Red, "Volante", Theme.Cyan, "Velocidade", Theme.Muted);
+            Legend(g, a.Right - 560, r.Y + 9, "Acelerador", Theme.Green, "Freio", Theme.Red, "TC atuando", Theme.Tc, "ABS atuando", Theme.Abs,
+                   "Volante", Color.FromArgb(150, 150, 160, 255), "Velocidade", Theme.Muted);
             Grid(g, a, 4);
             int n = en.HCount;
             if (n < 2) return;
             Series(g, a, en.HSpeed, n, en.HPos, 0, 340, Color.FromArgb(150, Theme.Muted), 1.5f);
-            Series(g, a, en.HThr, n, en.HPos, 0, 1, Theme.Green, 2f);
-            Series(g, a, en.HBrk, n, en.HPos, 0, 1, Theme.Red, 2f);
-            Series(g, a, en.HSteer, n, en.HPos, -1, 1, Theme.Cyan, 1.5f);
+            Series(g, a, en.HSteer, n, en.HPos, -1, 1, Color.FromArgb(150, 150, 160, 255), 1.5f);
+            var aid = new byte[n];
+            for (int i = 0; i < n; i++) aid[i] = en.HAid[(en.HPos - n + i + Engine.HistLen) % Engine.HistLen];
+            Theme.HighlightLine(g, Points(a, en.HThr, n, en.HPos, 0, 1), aid, Engine.AidTc, Theme.Green, Theme.Tc, 2f);
+            Theme.HighlightLine(g, Points(a, en.HBrk, n, en.HPos, 0, 1), aid, Engine.AidAbs, Theme.Red, Theme.Abs, 2f);
+        }
+
+        static PointF[] Points(RectangleF a, float[] buf, int count, int pos, float min, float max)
+        {
+            int len = buf.Length;
+            var pts = new PointF[count];
+            for (int i = 0; i < count; i++)
+            {
+                int idx = (pos - count + i + len) % len;
+                float v = Math.Max(0, Math.Min(1, (buf[idx] - min) / (max - min)));
+                pts[i] = new PointF(a.X + a.Width * (i + (len - count)) / (len - 1), a.Bottom - v * a.Height);
+            }
+            return pts;
         }
 
         static void Grid(Graphics g, RectangleF a, int rows)

@@ -11,6 +11,7 @@ namespace PilotApp
     {
         public int Number;
         public double Time, S1, S2, S3, FuelUsed;
+        public double TcSec, AbsSec; // tempo com TC / ABS atuando na volta
         public bool Valid, Pit, PersonalBest, SessionBest;
         public string Session = "";
         public DateTime When = DateTime.Now;
@@ -43,6 +44,15 @@ namespace PilotApp
         public readonly float[] HThr = new float[HistLen], HBrk = new float[HistLen], HSteer = new float[HistLen],
                                 HSpeed = new float[HistLen], HTorque = new float[HistLen];
         public int HPos, HCount;
+
+        // ---- auxílios: controle de tração (TC) e ABS ----
+        public const byte AidTc = 1, AidAbs = 2;
+        public readonly byte[] HAid = new byte[HistLen]; // por amostra: bit 1 = TC, bit 2 = ABS
+        public bool TcActive, AbsActive;
+        public double TcLap, AbsLap;                     // segundos de atuação nesta volta
+        double clock, tcHold, absHold, lastGearChange = -10, prevBrake;
+        int lastGear = int.MinValue;
+        readonly double[] prevPress = new double[4];
 
         public event Action<LapRecord> LapCompleted;
         /// <summary>false no modo demonstração: nada é gravado em disco.</summary>
@@ -154,7 +164,10 @@ namespace PilotApp
                 LapsToEnd = Math.Max(0, s.MaxLaps - s.TotalLaps - frac);
             FuelToEnd = (LapsToEnd >= 0 && FuelAvg > 0) ? LapsToEnd * FuelAvg - s.Fuel : double.NaN;
 
+            DetectAids(s, dt);
+
             // ---- histórico (gráficos) ----
+            HAid[HPos] = (byte)((TcActive ? AidTc : 0) | (AbsActive ? AidAbs : 0));
             HThr[HPos] = (float)s.Throttle; HBrk[HPos] = (float)s.Brake; HSteer[HPos] = (float)s.Steering;
             HSpeed[HPos] = (float)s.SpeedKmh; HTorque[HPos] = (float)s.SteeringTorque;
             HPos = (HPos + 1) % HistLen;
@@ -164,8 +177,60 @@ namespace PilotApp
             if (tq > TorquePeakSession) TorquePeakSession = tq;
         }
 
+        /// <summary>
+        /// Detecta quando o TC e o ABS estão atuando.
+        /// TC: o acelerador que chega no carro (filtrado) fica abaixo do que você está pisando.
+        /// ABS: o freio filtrado cai abaixo do pedal, ou a pressão de alguma roda oscila/cai
+        /// enquanto o pedal está parado (modulação típica do ABS).
+        /// Cada detecção fica "acesa" por 0,15 s para ser visível no gráfico.
+        /// </summary>
+        void DetectAids(Snapshot s, double dt)
+        {
+            clock += dt;
+            if (s.Gear != lastGear) { lastGear = s.Gear; lastGearChange = clock; }
+            bool moving = s.Speed > 3 && !s.InPits;
+            bool shifting = clock - lastGearChange < 0.3; // corte de ignição na troca não é TC
+
+            bool tc = moving && !shifting && !s.Limiter && s.Throttle > 0.1 && s.FilteredThrottle < s.Throttle - 0.05;
+
+            bool abs = moving && s.Brake > 0.1 && s.FilteredBrake < s.Brake - 0.05;
+            if (moving && s.Brake > 0.15)
+            {
+                bool pedalSteady = Math.Abs(s.Brake - prevBrake) < 0.015;
+                double maxP = 0;
+                for (int w = 0; w < 4; w++) maxP = Math.Max(maxP, s.Wheels[w].BrakePressure);
+                if (maxP > 0.02)
+                {
+                    for (int w = 0; w < 4; w++)
+                    {
+                        double p = s.Wheels[w].BrakePressure;
+                        // pressão mudou bastante com o pé parado
+                        if (pedalSteady && prevPress[w] > 0 && Math.Abs(p - prevPress[w]) > 0.04 * s.Brake) abs = true;
+                    }
+                    // uma roda do eixo bem abaixo da outra, em reta
+                    if (Math.Abs(s.Steering) < 0.08)
+                    {
+                        double f = Math.Max(s.Wheels[0].BrakePressure, s.Wheels[1].BrakePressure);
+                        double r = Math.Max(s.Wheels[2].BrakePressure, s.Wheels[3].BrakePressure);
+                        if (f > 0.02 && Math.Abs(s.Wheels[0].BrakePressure - s.Wheels[1].BrakePressure) > 0.25 * f) abs = true;
+                        if (r > 0.02 && Math.Abs(s.Wheels[2].BrakePressure - s.Wheels[3].BrakePressure) > 0.25 * r) abs = true;
+                    }
+                }
+            }
+            prevBrake = s.Brake;
+            for (int w = 0; w < 4; w++) prevPress[w] = s.Wheels[w].BrakePressure;
+
+            if (tc) tcHold = clock + 0.15;
+            if (abs) absHold = clock + 0.15;
+            TcActive = clock < tcHold;
+            AbsActive = clock < absHold;
+            if (TcActive) TcLap += dt;
+            if (AbsActive) AbsLap += dt;
+        }
+
         void StartLap(Snapshot s, bool afterLap)
         {
+            TcLap = 0; AbsLap = 0;
             fuelAtLapStart = s.Fuel;
             lapHadPit = s.InPits;
             CurrentTrace = new List<TracePoint>();
@@ -183,6 +248,8 @@ namespace PilotApp
             r.S2 = (s.LastS2 > 0 && s.LastS1 > 0) ? s.LastS2 - s.LastS1 : -1;
             r.S3 = (s.LastLap > 0 && s.LastS2 > 0) ? s.LastLap - s.LastS2 : -1;
             r.Pit = lapHadPit || s.InPits;
+            r.TcSec = TcLap;
+            r.AbsSec = AbsLap;
             double used = fuelAtLapStart - s.Fuel;
             if (fuelAtLapStart >= 0 && used > 0.01 && !r.Pit)
             {
@@ -275,11 +342,12 @@ namespace PilotApp
                 var ci = CultureInfo.InvariantCulture;
                 using (var w = new StreamWriter(f, true, Encoding.UTF8))
                 {
-                    if (header) w.WriteLine("data;pista;carro;classe;sessao;volta;tempo;s1;s2;s3;combustivel;valida;box");
+                    if (header) w.WriteLine("data;pista;carro;classe;sessao;volta;tempo;s1;s2;s3;combustivel;valida;box;tc_s;abs_s");
                     w.WriteLine(string.Join(";", new[] {
                         r.When.ToString("yyyy-MM-dd HH:mm:ss"), s.TrackName, s.VehicleName, s.VehicleClass, r.Session,
                         r.Number.ToString(), r.Time.ToString("0.000", ci), r.S1.ToString("0.000", ci), r.S2.ToString("0.000", ci),
-                        r.S3.ToString("0.000", ci), r.FuelUsed.ToString("0.00", ci), r.Valid ? "1" : "0", r.Pit ? "1" : "0" }));
+                        r.S3.ToString("0.000", ci), r.FuelUsed.ToString("0.00", ci), r.Valid ? "1" : "0", r.Pit ? "1" : "0",
+                        r.TcSec.ToString("0.0", ci), r.AbsSec.ToString("0.0", ci) }));
                 }
             }
             catch (Exception) { }

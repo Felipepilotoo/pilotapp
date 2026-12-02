@@ -51,7 +51,7 @@ namespace PilotApp
             Ui.Check(gen, "Esconder quando não houver carros perto", x, y, w, cfg.RadarAutoHide, v => { cfg.RadarAutoHide = v; save(); }); y += 32;
             Ui.Slider(gen, "Tamanho do radar", x, y, w, 160, 520, cfg.RadarSize > 0 ? cfg.RadarSize : m.DefaultRadarSize(),
                       v => v + " px", v => { cfg.RadarSize = v; m.ApplyOverlayLayout(); save(); }); y += 54;
-            Ui.Slider(gen, "Alcance do radar", x, y, w, 10, 40, cfg.RadarRange, v => v + " m", v => { cfg.RadarRange = v; save(); }); y += 60;
+            Ui.Slider(gen, "Alcance do radar (até onde você vê os carros)", x, y, w, 10, 100, cfg.RadarRange, v => v + " m", v => { cfg.RadarRange = v; save(); }); y += 60;
             var tip = Ui.Label(gen, "Para os overlays aparecerem sobre o jogo, use no LMU o modo de exibição \"Sem bordas\" (Borderless). " +
                                     "Eles não recebem cliques, então não atrapalham o jogo.", x, y, w, 12, false, Theme.Muted);
             tip.Height = 54;

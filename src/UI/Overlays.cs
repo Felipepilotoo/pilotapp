@@ -164,7 +164,10 @@ namespace PilotApp
                 DrawSide(g, circle, true, sp.Left);
                 DrawSide(g, circle, false, sp.Right);
 
-                float cw = (float)cfg.CarWidth * scale, cl = (float)cfg.CarLength * scale;
+                // com alcance grande os carros ficariam minúsculos: tamanho mínimo para continuar visível
+                float cw = Math.Max((float)cfg.CarWidth * scale, rad * 0.05f), cl = Math.Max((float)cfg.CarLength * scale, rad * 0.11f);
+                Theme.Draw(g, (cfg.RadarRange / 2) + " m", Theme.F(Math.Max(9, rad * 0.07f)), Color.FromArgb(120, 200, 205, 215),
+                           new RectangleF(cx + 3, cy - rad * 0.5f - 1, rad, rad * 0.12f), ContentAlignment.TopLeft);
                 foreach (var c in sp.Radar)
                 {
                     float x = cx + (float)c.Right * scale, y = cy - (float)c.Fwd * scale;

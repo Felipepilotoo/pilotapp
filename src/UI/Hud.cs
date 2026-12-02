@@ -102,10 +102,13 @@ namespace PilotApp
             const float W = 300, H = 140;
             Bg(g, W, H, unlocked);
             var e = m.EngineRef;
-            Theme.Draw(g, "PEDAIS", Theme.F(10, true), Theme.Muted, new RectangleF(12, 6, 100, 12), ContentAlignment.TopLeft);
-            Theme.Draw(g, "acel", Theme.F(10, true), Theme.Green, new RectangleF(W - 90, 6, 36, 12), ContentAlignment.TopRight);
-            Theme.Draw(g, "freio", Theme.F(10, true), Theme.Red, new RectangleF(W - 52, 6, 40, 12), ContentAlignment.TopRight);
-            var a = new RectangleF(12, 22, W - 24, H - 34);
+            Theme.Draw(g, "PEDAIS", Theme.F(10, true), Theme.Muted, new RectangleF(12, 6, 60, 12), ContentAlignment.TopLeft);
+            Theme.Draw(g, "acel", Theme.F(10, true), Theme.Green, new RectangleF(62, 6, 30, 12), ContentAlignment.TopLeft);
+            Theme.Draw(g, "freio", Theme.F(10, true), Theme.Red, new RectangleF(92, 6, 36, 12), ContentAlignment.TopLeft);
+            // luzes que acendem quando o auxílio atua
+            Theme.AidLight(g, new RectangleF(W - 92, 4, 34, 15), "TC", e.TcActive, Theme.Tc);
+            Theme.AidLight(g, new RectangleF(W - 52, 4, 40, 15), "ABS", e.AbsActive, Theme.Abs);
+            var a = new RectangleF(12, 24, W - 24, H - 36);
             using (var pen = new Pen(Color.FromArgb(35, 255, 255, 255)))
                 for (int i = 0; i <= 4; i++) g.DrawLine(pen, a.X, a.Y + a.Height * i / 4, a.Right, a.Y + a.Height * i / 4);
 
@@ -114,10 +117,12 @@ namespace PilotApp
             {
                 var thr = new PointF[n];
                 var brk = new PointF[n];
+                var aid = new byte[n];
                 int len = e.HThr.Length;
                 for (int i = 0; i < n; i++)
                 {
                     int idx = (e.HPos - n + i + len) % len;
+                    aid[i] = e.HAid[idx];
                     float x = a.X + a.Width * (i + 360 - n) / 359f;
                     thr[i] = new PointF(x, a.Bottom - a.Height * Clamp01(e.HThr[idx]));
                     brk[i] = new PointF(x, a.Bottom - a.Height * Clamp01(e.HBrk[idx]));
@@ -129,8 +134,9 @@ namespace PilotApp
                     path.CloseFigure();
                     using (var b = new SolidBrush(Color.FromArgb(45, Theme.Green))) g.FillPath(b, path);
                 }
-                using (var pen = new Pen(Theme.Green, 2.2f) { LineJoin = LineJoin.Round }) g.DrawLines(pen, thr);
-                using (var pen = new Pen(Theme.Red, 2.2f) { LineJoin = LineJoin.Round }) g.DrawLines(pen, brk);
+                // linha muda de cor onde o TC (acelerador) ou o ABS (freio) atuou
+                Theme.HighlightLine(g, thr, aid, Engine.AidTc, Theme.Green, Theme.Tc, 2.2f);
+                Theme.HighlightLine(g, brk, aid, Engine.AidAbs, Theme.Red, Theme.Abs, 2.2f);
             }
             DragHint(g, W, H, unlocked);
         }
@@ -143,8 +149,9 @@ namespace PilotApp
             Bg(g, W, H, unlocked);
             var s = m.Snap;
             float by = 30, bh = H - by - 30, bw = 36;
-            Bar(g, new RectangleF(18, by, bw, bh), s.Throttle, Theme.Green, "ACEL");
-            Bar(g, new RectangleF(W - 18 - bw, by, bw, bh), s.Brake, Theme.Red, "FREIO");
+            var e = m.EngineRef;
+            Bar(g, new RectangleF(18, by, bw, bh), s.Throttle, e.TcActive ? Theme.Tc : Theme.Green, e.TcActive ? "TC" : "ACEL");
+            Bar(g, new RectangleF(W - 18 - bw, by, bw, bh), s.Brake, e.AbsActive ? Theme.Abs : Theme.Red, e.AbsActive ? "ABS" : "FREIO");
         }
 
         static void Bar(Graphics g, RectangleF r, double v, Color c, string label)

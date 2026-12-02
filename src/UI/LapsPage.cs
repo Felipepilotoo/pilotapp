@@ -61,8 +61,8 @@ namespace PilotApp
 
             var tr = new RectangleF(m, m + 78 + m, Width - 2 * m, Height - 78 - 3 * m);
             var ta = Theme.Card(g, tr, "Suas voltas — " + (Main.Snap.TrackName.Length > 0 ? Main.Snap.TrackName : "sem pista"));
-            string[] heads = { "Volta", "Tempo", "S1", "S2", "S3", "Δ recorde", "Combustível", "Sessão", "Obs." };
-            float[] widths = { 0.07f, 0.14f, 0.1f, 0.1f, 0.1f, 0.11f, 0.11f, 0.13f, 0.14f };
+            string[] heads = { "Volta", "Tempo", "S1", "S2", "S3", "Δ recorde", "Combustível", "TC", "ABS", "Sessão", "Obs." };
+            float[] widths = { 0.06f, 0.13f, 0.09f, 0.09f, 0.09f, 0.1f, 0.1f, 0.07f, 0.07f, 0.1f, 0.1f };
             float rowH = 28, y = ta.Y;
             float x = ta.X;
             for (int c = 0; c < heads.Length; c++)
@@ -88,11 +88,15 @@ namespace PilotApp
                 string delta = l.Valid && en.PersonalBest > 0 ? Theme.Delta(l.Time - en.PersonalBest) : "";
                 string obs = (!l.Valid ? "inválida " : "") + (l.Pit ? "box " : "") + (l.PersonalBest ? "recorde " : l.SessionBest ? "melhor " : "");
                 string[] cells = { l.Number.ToString(), Theme.LapTime(l.Time), Theme.Sec(l.S1), Theme.Sec(l.S2), Theme.Sec(l.S3), delta,
-                                   l.FuelUsed > 0 ? l.FuelUsed.ToString("0.00") + " L" : "--", l.Session, obs.Trim() };
+                                   l.FuelUsed > 0 ? l.FuelUsed.ToString("0.00") + " L" : "--",
+                                   l.TcSec > 0.05 ? l.TcSec.ToString("0.0") + " s" : "—", l.AbsSec > 0.05 ? l.AbsSec.ToString("0.0") + " s" : "—",
+                                   l.Session, obs.Trim() };
                 x = ta.X;
                 for (int c = 0; c < cells.Length; c++)
                 {
-                    Color cc = c == 1 ? tc : c == 5 ? (l.Time - en.PersonalBest <= 0 ? Theme.Green : Theme.Muted) : c == 8 ? Theme.Muted : Theme.Text;
+                    Color cc = c == 1 ? tc : c == 5 ? (l.Time - en.PersonalBest <= 0 ? Theme.Green : Theme.Muted) : c == 10 ? Theme.Muted : Theme.Text;
+                    if (c == 7) cc = l.TcSec > 0.05 ? Theme.Tc : Theme.Muted;
+                    if (c == 8) cc = l.AbsSec > 0.05 ? Theme.Abs : Theme.Muted;
                     Color sc = cc;
                     if (c >= 2 && c <= 4)
                     {
