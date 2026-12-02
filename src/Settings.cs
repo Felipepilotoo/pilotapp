@@ -38,6 +38,7 @@ namespace PilotApp
         public bool AnnounceLapTimes = true;
 
         // Overlays (posições em pixels; -1 = padrão calculado pelo tamanho da tela)
+        public bool OverlaysOff = false;   // interruptor geral: esconde todos sem mudar as escolhas individuais
         public bool RadarOverlay = true;
         public bool RadarAutoHide = true;
         public int RadarX = -1, RadarY = -1, RadarSize = 0;

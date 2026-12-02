@@ -37,6 +37,9 @@ Configuração pensada para: **Acer Agon 34" (ultrawide 21:9) + PXN VD4 + aro GT
 - Marcha, que fica azul na hora de trocar
 - Combustível: tanque, gasto nesta volta e na última, média, para quantas voltas dá e quanto falta para terminar
 - Delta: diferença para o seu recorde, última volta e combustível
+- **Desligar todos de uma vez** (para usar outro aplicativo): clique em "Overlays ligados" no topo da janela, use
+  "Desativar todos" / "Ativar todos" na aba Overlays, ou aperte **Ctrl+Shift+O** em qualquer aplicativo.
+  Quando você liga de novo, cada overlay volta como você tinha deixado.
 - Tudo isso se ajusta na aba **Overlays**. Para mudar de lugar, clique em "Posicionar overlays", arraste cada um
   e clique em "Concluir posicionamento"
 

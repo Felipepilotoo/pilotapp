@@ -146,9 +146,49 @@ namespace PilotApp
             }
         }
 
+        /// <summary>Interruptor geral dos overlays (botão no topo, aba Overlays ou Ctrl+Shift+O).</summary>
+        public void SetOverlaysOff(bool off)
+        {
+            Cfg.OverlaysOff = off;
+            if (off) OverlaysUnlocked = false;
+            Cfg.Save();
+            header.Invalidate();
+        }
+
+        // ---- atalho global Ctrl+Shift+O (funciona com outro aplicativo em foco) ----
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hWnd, int id, int mods, int vk);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        const int HotkeyId = 0x5041, MOD_CONTROL = 2, MOD_SHIFT = 4, MOD_NOREPEAT = 0x4000, WM_HOTKEY = 0x312;
+        public bool HotkeyOk { get; private set; }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            HotkeyOk = RegisterHotKey(Handle, HotkeyId, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, (int)Keys.O);
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            UnregisterHotKey(Handle, HotkeyId);
+            base.OnHandleDestroyed(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == HotkeyId) { SetOverlaysOff(!Cfg.OverlaysOff); return; }
+            base.WndProc(ref m);
+        }
+
+        void HideAllOverlays()
+        {
+            if (radar.Visible) radar.Hide();
+            foreach (var ov in hudOverlays) if (ov.Visible) ov.Hide();
+        }
+
         void UpdateOverlays()
         {
             if (radar == null) return;
+            if (Cfg.OverlaysOff) { HideAllOverlays(); return; }
             bool onTrack = live && Snap.Valid && Snap.InRealtime;
 
             // radar
@@ -254,19 +294,38 @@ namespace PilotApp
                 if (s.Valid)
                 {
                     string info = s.TrackName + "  ·  " + s.VehicleName + (s.VehicleClass.Length > 0 ? " (" + s.VehicleClass + ")" : "") + "  ·  " + s.SessionName;
-                    Theme.Draw(g, info, Theme.F(13), Theme.Muted, new RectangleF(x + 18 + 330, 8, Width - x - 18 - 330 - 200, 40), ContentAlignment.MiddleLeft);
+                    Theme.Draw(g, info, Theme.F(13), Theme.Muted, new RectangleF(x + 18 + 330, 8, Width - x - 18 - 330 - 400, 40), ContentAlignment.MiddleLeft);
                 }
 
                 demoBtn = new Rectangle(Width - 186, 12, 170, 32);
                 Theme.FillRound(g, f.DemoMode ? Theme.Blue : Theme.Panel2, demoBtn, 6);
                 Theme.Draw(g, f.DemoMode ? "Sair do modo demo" : "Modo demonstração", Theme.F(13, true), Theme.Text, demoBtn, ContentAlignment.MiddleCenter);
+
+                // interruptor geral dos overlays
+                bool off = f.Cfg.OverlaysOff;
+                ovBtn = new Rectangle(Width - 186 - 10 - 190, 12, 190, 32);
+                Theme.FillRound(g, off ? Theme.Panel2 : Theme.Lerp(Theme.Panel, Theme.Green, 0.25), ovBtn, 6);
+                using (var b = new SolidBrush(off ? Theme.Muted : Theme.Green)) g.FillEllipse(b, ovBtn.X + 14, ovBtn.Y + 12, 9, 9);
+                Theme.Draw(g, off ? "Overlays desligados" : "Overlays ligados", Theme.F(13, true), off ? Theme.Muted : Theme.Text,
+                           new Rectangle(ovBtn.X + 28, ovBtn.Y, ovBtn.Width - 34, ovBtn.Height), ContentAlignment.MiddleCenter);
             }
 
-            protected override void OnMouseMove(MouseEventArgs e) { Cursor = demoBtn.Contains(e.Location) ? Cursors.Hand : Cursors.Default; }
+            Rectangle ovBtn;
+            readonly ToolTip tip = new ToolTip();
+            bool tipShown;
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                bool overOv = ovBtn.Contains(e.Location);
+                Cursor = demoBtn.Contains(e.Location) || overOv ? Cursors.Hand : Cursors.Default;
+                if (overOv && !tipShown) { tip.Show("Liga/desliga todos os overlays de uma vez (atalho: Ctrl+Shift+O)", this, ovBtn.X, ovBtn.Bottom + 4, 3000); tipShown = true; }
+                else if (!overOv && tipShown) { tip.Hide(this); tipShown = false; }
+            }
 
             protected override void OnMouseClick(MouseEventArgs e)
             {
                 if (demoBtn.Contains(e.Location)) { f.SetDemo(!f.DemoMode); Invalidate(); }
+                else if (ovBtn.Contains(e.Location)) f.SetOverlaysOff(!f.Cfg.OverlaysOff);
             }
         }
 

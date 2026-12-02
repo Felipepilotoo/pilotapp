@@ -8,6 +8,7 @@ namespace PilotApp
     public class OverlaysPage : Page
     {
         Button unlockBtn;
+        Label state;
 
         public OverlaysPage(MainForm m) : base(m)
         {
@@ -20,10 +21,17 @@ namespace PilotApp
             var scr = Screen.PrimaryScreen.Bounds;
             Ui.Label(gen, "Monitor principal: " + scr.Width + " × " + scr.Height + (scr.Width * 9 > scr.Height * 16 + 100 ? "  (ultrawide 21:9)" : ""),
                      x, y, w, 12, false, Theme.Muted); y += 28;
+            // interruptor geral
+            Ui.Button(gen, "Desativar todos", x, y, 192, () => m.SetOverlaysOff(true));
+            Ui.Button(gen, "Ativar todos", x + 202, y, 192, () => m.SetOverlaysOff(false), true);
+            y += 38;
+            state = Ui.Label(gen, "", x, y, w, 12, true);
+            state.Height = 40; y += 46;
+
             unlockBtn = Ui.Button(gen, "Posicionar overlays", x, y, 200, () =>
             {
+                if (cfg.OverlaysOff) m.SetOverlaysOff(false);
                 m.OverlaysUnlocked = !m.OverlaysUnlocked;
-                unlockBtn.Text = m.OverlaysUnlocked ? "Concluir posicionamento" : "Posicionar overlays";
             }, true);
             Ui.Button(gen, "Restaurar posições", x + 210, y, 184, () =>
             {
@@ -68,6 +76,14 @@ namespace PilotApp
             };
         }
 
-        public override void Tick() { }
+        public override void Tick()
+        {
+            bool off = Main.Cfg.OverlaysOff;
+            string t = off ? "● Todos os overlays estão DESLIGADOS." : "● Overlays ligados (cada um conforme a lista ao lado).";
+            t += "\nAtalho em qualquer aplicativo: Ctrl+Shift+O" + (Main.HotkeyOk ? "" : " (indisponível: outro programa já usa)");
+            if (state.Text != t) { state.Text = t; state.ForeColor = off ? Theme.Muted : Theme.Green; }
+            string u = Main.OverlaysUnlocked ? "Concluir posicionamento" : "Posicionar overlays";
+            if (unlockBtn.Text != u) unlockBtn.Text = u;
+        }
     }
 }
