@@ -10,7 +10,7 @@ namespace PilotApp
     public class SettingsPage : Page
     {
         Label pluginMsg, sharedMsg, rangeTip;
-        Button enableBtn, unlockBtn;
+        Button enableBtn;
 
         public SettingsPage(MainForm m) : base(m)
         {
@@ -52,36 +52,10 @@ namespace PilotApp
             rangeTip = Ui.Label(wheel, "", x, y, w, 12, false, Theme.Muted);
             rangeTip.Height = 110;
 
-            // ---------- overlays ----------
-            var ov = Ui.CardPanel(this, "Overlays na tela do jogo", 588, 14, 520, 420);
-            x = 18; y = 40; w = 484;
-            var scr = Screen.PrimaryScreen.Bounds;
-            Ui.Label(ov, "Monitor principal: " + scr.Width + " × " + scr.Height + (scr.Width * 9 > scr.Height * 16 + 100 ? "  (ultrawide 21:9)" : ""), x, y, w, 12, false, Theme.Muted); y += 26;
-            Ui.Check(ov, "Radar do spotter", x, y, w, cfg.RadarOverlay, v => { cfg.RadarOverlay = v; save(); }); y += 26;
-            Ui.Check(ov, "Esconder o radar quando não houver carros perto", x, y, w, cfg.RadarAutoHide, v => { cfg.RadarAutoHide = v; save(); }); y += 26;
-            Ui.Check(ov, "HUD de delta / combustível", x, y, w, cfg.DeltaOverlay, v => { cfg.DeltaOverlay = v; save(); }); y += 34;
-            Ui.Slider(ov, "Tamanho do radar", x, y, w, 160, 520, cfg.RadarSize > 0 ? cfg.RadarSize : m.DefaultRadarSize(),
-                      v => v + " px", v => { cfg.RadarSize = v; m.ApplyOverlayLayout(); save(); }); y += 54;
-            Ui.Slider(ov, "Alcance do radar", x, y, w, 10, 40, cfg.RadarRange, v => v + " m", v => { cfg.RadarRange = v; save(); }); y += 54;
-            Ui.Slider(ov, "Opacidade", x, y, w, 30, 100, cfg.RadarOpacity, v => v + "%", v => { cfg.RadarOpacity = v; save(); }); y += 58;
-            unlockBtn = Ui.Button(ov, "Posicionar overlays", x, y, 190, () =>
-            {
-                m.OverlaysUnlocked = !m.OverlaysUnlocked;
-                unlockBtn.Text = m.OverlaysUnlocked ? "Concluir posicionamento" : "Posicionar overlays";
-            }, true);
-            Ui.Button(ov, "Restaurar posições", x + 200, y, 170, () =>
-            {
-                cfg.RadarX = cfg.RadarY = cfg.DeltaX = cfg.DeltaY = -1; cfg.RadarSize = 0;
-                m.ApplyOverlayLayout(); save();
-            });
-            y += 42;
-            var tip = Ui.Label(ov, "Para os overlays aparecerem sobre o jogo, use no LMU o modo de exibição \"Sem bordas\" (Borderless). " +
-                                   "Os overlays não recebem cliques, então não atrapalham o jogo.", x, y, w, 12, false, Theme.Muted);
-            tip.Height = 54;
-
-            var fold = Ui.CardPanel(this, "Dados", 588, 448, 520, 100);
+            var fold = Ui.CardPanel(this, "Dados", 588, 14, 520, 100);
             Ui.Label(fold, Settings.DataDir, 18, 38, 484, 12, false, Theme.Muted);
             Ui.Button(fold, "Abrir pasta", 18, 60, 140, () => { try { Process.Start("explorer.exe", Settings.DataDir); } catch (Exception) { } });
+            Ui.Label(this, "Os overlays (radar, HUD, pedais, etc.) ficam na aba Overlays.", 588, 128, 520, 12, false, Theme.Muted);
 
             CheckPlugin();
         }

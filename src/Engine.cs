@@ -35,6 +35,7 @@ namespace PilotApp
         public double BestS1 = -1, BestS2 = -1, BestS3 = -1;
         public double DistEst, TimeIntoLap, Delta = double.NaN;
         public readonly List<double> FuelPerLap = new List<double>();
+        public double FuelThisLap, FuelLastLap;
         public double FuelAvg, FuelLapsLeft = -1, FuelToEnd = double.NaN, LapsToEnd = -1, AvgLap = -1, TimeLeft = -1;
         public int StintLaps;
         public double TorquePeakLap, TorquePeakSession;
@@ -134,6 +135,8 @@ namespace PilotApp
             var valid = Laps.Where(l => l.Valid && !l.Pit).Select(l => l.Time).ToList();
             if (valid.Count > 0) AvgLap = valid.Skip(Math.Max(0, valid.Count - 5)).Average();
             else AvgLap = s.EstLapTime > 0 ? s.EstLapTime : -1;
+            FuelThisLap = fuelAtLapStart >= 0 ? Math.Max(0, fuelAtLapStart - s.Fuel) : 0;
+            FuelLastLap = FuelPerLap.Count > 0 ? FuelPerLap[FuelPerLap.Count - 1] : 0;
             FuelAvg = FuelPerLap.Count > 0 ? FuelPerLap.Skip(Math.Max(0, FuelPerLap.Count - 5)).Average() : 0;
             FuelLapsLeft = FuelAvg > 0.01 ? s.Fuel / FuelAvg : -1;
             double frac = s.TrackLength > 0 ? Math.Min(1, DistEst / s.TrackLength) : 0;

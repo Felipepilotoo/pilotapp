@@ -228,46 +228,4 @@ namespace PilotApp
         }
     }
 
-    /// <summary>Pequeno HUD: delta para o seu recorde, última volta e combustível.</summary>
-    public class DeltaOverlay : LayeredOverlay
-    {
-        readonly MainForm main;
-        public DeltaOverlay(MainForm main) { this.main = main; Text = "PilotApp Delta"; }
-        protected override void Render(Graphics g, int w, int h)
-        {
-            var e = main.EngineRef;
-            var r = new RectangleF(1, 1, w - 2, h - 2);
-            using (var p = Theme.Round(r, 12))
-            {
-                using (var b = new SolidBrush(Color.FromArgb(200, 14, 17, 22))) g.FillPath(b, p);
-                using (var pen = new Pen(Locked ? Color.FromArgb(90, 120, 130, 145) : Theme.Accent, Locked ? 1 : 2)) g.DrawPath(pen, p);
-            }
-            double d = e.Delta;
-            Color dc = double.IsNaN(d) ? Theme.Muted : d <= 0 ? Theme.Green : Theme.Red;
-            Theme.Draw(g, "DELTA", Theme.F(11, true), Theme.Muted, new RectangleF(14, 8, 120, 14), ContentAlignment.TopLeft);
-            Theme.Draw(g, Theme.Delta(d), Theme.Num(h * 0.42f, true), dc, new RectangleF(10, 18, w * 0.42f, h - 30), ContentAlignment.MiddleLeft);
-
-            // barra de delta (±1 s)
-            var bar = new RectangleF(14, h - 14, w * 0.42f - 10, 6);
-            Theme.FillRound(g, Theme.Panel2, bar, 3);
-            if (!double.IsNaN(d))
-            {
-                float mid = bar.X + bar.Width / 2;
-                float len = (float)Math.Max(-1, Math.Min(1, d)) * bar.Width / 2;
-                var fr = len >= 0 ? new RectangleF(mid, bar.Y, len, bar.Height) : new RectangleF(mid + len, bar.Y, -len, bar.Height);
-                Theme.FillRound(g, dc, fr, 3);
-            }
-
-            float x2 = w * 0.47f;
-            var s = main.Snap;
-            Theme.Draw(g, "ÚLTIMA", Theme.F(11, true), Theme.Muted, new RectangleF(x2, 8, 100, 14), ContentAlignment.TopLeft);
-            Theme.Draw(g, Theme.LapTime(s.LastLap), Theme.Num(20, true), Theme.Text, new RectangleF(x2, 22, w - x2 - 10, 24), ContentAlignment.TopLeft);
-            string fuel = e.FuelLapsLeft > 0 ? e.FuelLapsLeft.ToString("0.0") + " voltas" : s.Fuel.ToString("0.0") + " L";
-            Color fc = e.FuelLapsLeft > 0 && e.FuelLapsLeft < 2 ? Theme.Red : e.FuelLapsLeft > 0 && e.FuelLapsLeft < 4 ? Theme.Yellow : Theme.Text;
-            Theme.Draw(g, "COMB.", Theme.F(11, true), Theme.Muted, new RectangleF(x2, 48, 60, 14), ContentAlignment.TopLeft);
-            Theme.Draw(g, fuel, Theme.Num(15, true), fc, new RectangleF(x2 + 50, 44, w - x2 - 56, 20), ContentAlignment.TopLeft);
-            if (!Locked)
-                Theme.Draw(g, "Arraste", Theme.F(11, true), Theme.Accent, new RectangleF(w - 70, 6, 60, 14), ContentAlignment.TopRight);
-        }
-    }
 }

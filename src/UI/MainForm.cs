@@ -29,7 +29,7 @@ namespace PilotApp
         readonly Page[] pages;
         int current = -1;
         RadarOverlay radar;
-        DeltaOverlay deltaOv;
+        readonly System.Collections.Generic.List<HudOverlay> hudOverlays = new System.Collections.Generic.List<HudOverlay>();
 
         public MainForm(bool demo)
         {
@@ -59,7 +59,7 @@ namespace PilotApp
             Controls.Add(nav);
             Controls.Add(header);
 
-            pages = new Page[] { new DashboardPage(this), new ChartsPage(this), new LapsPage(this), new SpotterPage(this), new VoicesPage(this), new SettingsPage(this) };
+            pages = new Page[] { new DashboardPage(this), new ChartsPage(this), new LapsPage(this), new SpotterPage(this), new VoicesPage(this), new OverlaysPage(this), new SettingsPage(this) };
             foreach (var p in pages) { p.Dock = DockStyle.Fill; p.Visible = false; content.Controls.Add(p); }
             ShowPage(0);
 
@@ -72,13 +72,13 @@ namespace PilotApp
                 Recorder.Cancel();
                 Cfg.Save();
                 if (radar != null) radar.Close();
-                if (deltaOv != null) deltaOv.Close();
+                foreach (var ov in hudOverlays) ov.Close();
                 Source.Close();
                 VoiceRef.Dispose();
             };
         }
 
-        public static readonly string[] PageNames = { "Painel", "Gráficos", "Voltas", "Spotter", "Vozes", "Configurações" };
+        public static readonly string[] PageNames = { "Painel", "Gráficos", "Voltas", "Spotter", "Vozes", "Overlays", "Configurações" };
         public int CurrentPage { get { return current; } }
 
         public void ShowPage(int i)
@@ -108,13 +108,20 @@ namespace PilotApp
         void CreateOverlays()
         {
             radar = new RadarOverlay(this);
-            deltaOv = new DeltaOverlay(this);
             radar.Moved += (s, e) => { Cfg.RadarX = radar.Left; Cfg.RadarY = radar.Top; Cfg.Save(); };
-            deltaOv.Moved += (s, e) => { Cfg.DeltaX = deltaOv.Left; Cfg.DeltaY = deltaOv.Top; Cfg.Save(); };
+            foreach (var def in Huds.All)
+            {
+                var ov = new HudOverlay(this, def);
+                ov.Moved += (s, e) => { var c = Cfg.Hud(ov.Def.Key); c.X = ov.Left; c.Y = ov.Top; Cfg.Save(); };
+                hudOverlays.Add(ov);
+            }
             ApplyOverlayLayout();
         }
 
-        /// <summary>Posições padrão pensadas para ultrawide (3440×1440): radar no centro, um pouco abaixo; HUD no alto.</summary>
+        /// <summary>
+        /// Posições padrão pensadas para ultrawide (3440×1440): radar no centro um pouco abaixo,
+        /// delta no alto e o grupo do HUD (gráfico, pedais, volante, marcha, combustível) à direita do radar.
+        /// </summary>
         public void ApplyOverlayLayout()
         {
             if (radar == null) return;
@@ -122,9 +129,21 @@ namespace PilotApp
             int size = Cfg.RadarSize > 0 ? Cfg.RadarSize : DefaultRadarSize();
             radar.Size = new Size(size, size);
             radar.Location = Cfg.RadarX >= 0 ? new Point(Cfg.RadarX, Cfg.RadarY) : new Point(b.X + b.Width / 2 - size / 2, b.Y + (int)(b.Height * 0.56));
-            int dw = Math.Max(300, (int)(b.Height * 0.26)), dh = Math.Max(76, (int)(b.Height * 0.058));
-            deltaOv.Size = new Size(dw, dh);
-            deltaOv.Location = Cfg.DeltaX >= 0 ? new Point(Cfg.DeltaX, Cfg.DeltaY) : new Point(b.X + b.Width / 2 - dw / 2, b.Y + (int)(b.Height * 0.06));
+
+            double k0 = b.Height / 1080.0;
+            int gx = b.X + b.Width / 2 + size / 2 + (int)(30 * k0);
+            if (gx + Huds.GroupW * k0 > b.Right - 10) gx = (int)(b.Right - 10 - Huds.GroupW * k0); // telas estreitas
+            int gy = b.Y + (int)(b.Height * 0.58);
+            foreach (var ov in hudOverlays)
+            {
+                var c = Cfg.Hud(ov.Def.Key);
+                double k = k0 * Math.Max(40, c.Scale) / 100.0;
+                int w = (int)(ov.Def.BaseW * k), h = (int)(ov.Def.BaseH * k);
+                ov.Size = new Size(w, h);
+                Point def = ov.Def.TopCenter ? new Point(b.X + b.Width / 2 - w / 2, b.Y + (int)(b.Height * 0.06))
+                                             : new Point(gx + (int)(ov.Def.DefX * k0), gy + (int)(ov.Def.DefY * k0));
+                ov.Location = c.X >= 0 ? new Point(c.X, c.Y) : def;
+            }
         }
 
         void UpdateOverlays()
@@ -148,16 +167,19 @@ namespace PilotApp
             }
             else if (radar.Visible) radar.Hide();
 
-            // HUD delta
-            bool wantDelta = Cfg.DeltaOverlay && (OverlaysUnlocked || onTrack);
-            if (wantDelta)
+            // elementos do HUD, cada um independente
+            foreach (var ov in hudOverlays)
             {
-                if (deltaOv.Locked == OverlaysUnlocked) deltaOv.Locked = !OverlaysUnlocked;
-                if (!deltaOv.Visible) deltaOv.Show();
-                deltaOv.Opacity255 = (int)(Cfg.RadarOpacity * 2.55);
-                if (frame % 3 == 0 || OverlaysUnlocked) deltaOv.RefreshOverlay();
+                bool want = Cfg.Hud(ov.Def.Key).On && (OverlaysUnlocked || onTrack);
+                if (want)
+                {
+                    if (ov.Locked == OverlaysUnlocked) ov.Locked = !OverlaysUnlocked;
+                    if (!ov.Visible) ov.Show();
+                    ov.Opacity255 = (int)(Cfg.RadarOpacity * 2.55);
+                    if (ov.Def.EveryFrame || frame % 3 == 0 || OverlaysUnlocked) ov.RefreshOverlay();
+                }
+                else if (ov.Visible) ov.Hide();
             }
-            else if (deltaOv.Visible) deltaOv.Hide();
         }
 
         // ------------------- laço principal -------------------
@@ -254,7 +276,7 @@ namespace PilotApp
             readonly MainForm f;
             int hover = -1;
             const int ItemH = 46, Top0 = 16;
-            static readonly string[] Icons = { "◉", "∿", "≡", "◎", "♪", "⚙" };
+            static readonly string[] Icons = { "◉", "∿", "≡", "◎", "♪", "▣", "⚙" };
 
             public NavBar(MainForm f)
             {

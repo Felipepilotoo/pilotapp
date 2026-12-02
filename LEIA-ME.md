@@ -28,10 +28,17 @@ Configuração pensada para: **Acer Agon 34" (ultrawide 21:9) + PXN VD4 + aro GT
   sempre usam a voz do Windows. Se quiser ouvir só gravações, desligue "Falar o tempo de cada volta" na aba Spotter.
 - Os áudios ficam em `Documentos\PilotApp\vozes` (um arquivo por frase). Para passar a voz para outro PC, é só copiar essa pasta.
 
-**Overlays sobre o jogo**
-- Radar do spotter (aparece só quando tem carro perto)
-- HUD de delta, última volta e combustível
-- Na aba Configurações, clique em "Posicionar overlays", arraste os overlays e clique em "Concluir posicionamento"
+**Overlays sobre o jogo (cada um separado: liga/desliga, tamanho e posição próprios)**
+- Radar do spotter, que aparece só quando tem carro perto
+- Luzes de troca: os LEDs de rotação piscam em azul com "TROCA!" na hora de passar a marcha
+- Gráfico dos pedais: linha do acelerador e do freio nos últimos 6 segundos
+- Pedais: barras do acelerador e do freio
+- Volante e velocidade: um círculo que gira junto com o volante, com a velocidade no meio
+- Marcha, que fica azul na hora de trocar
+- Combustível: tanque, gasto nesta volta e na última, média, para quantas voltas dá e quanto falta para terminar
+- Delta: diferença para o seu recorde, última volta e combustível
+- Tudo isso se ajusta na aba **Overlays**. Para mudar de lugar, clique em "Posicionar overlays", arraste cada um
+  e clique em "Concluir posicionamento"
 
 **Gráficos e voltas**
 - Acelerador, freio, volante e velocidade dos últimos 20 s
