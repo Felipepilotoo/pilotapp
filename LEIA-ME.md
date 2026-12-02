@@ -1,0 +1,71 @@
+# PilotApp — Telemetria & Spotter para Le Mans Ultimate
+
+App de telemetria com spotter por voz, inspirado no LMU Driver.
+Configuração pensada para: **Acer Agon 34" (ultrawide 21:9) + PXN VD4 + aro GT One**.
+
+## O que ele faz
+
+**Painel ao vivo (só o seu carro)**
+- Marcha, velocidade, RPM com luzes de troca, limitador
+- Tempo da volta atual, delta em relação ao seu recorde pessoal, última volta, melhor da sessão, setores
+- Combustível: consumo médio por volta, quantas voltas dá, quanto falta para terminar a corrida, tempo restante
+- Pneus: temperatura da banda (esquerda/centro/direita), pressão (kPa/psi), vida e temperatura dos freios
+- Pedais, ângulo do volante, torque na coluna de direção (ajuda a evitar clipping do FFB na VD4)
+- Água, óleo, balanço de freio, dano, clima, bandeiras e penalidades
+
+**Spotter por voz (voz pt-BR "Maria" do Windows)**
+- "Carro à esquerda" / "Carro à direita" / "Três lado a lado, você no meio" / "Livre"
+- "Ainda aí" quando a disputa lado a lado continua
+- Aviso de carro mais rápido chegando (ex.: "Hypercar chegando pela esquerda"), útil no multiclasse
+- Bandeira azul, amarela no setor / no próximo setor, amarela geral (FCY) e bandeira verde
+- "Limitador!" se você entrar no pit lane sem o limitador
+- Tempo de cada volta sua e aviso de combustível baixo
+
+**Overlays sobre o jogo**
+- Radar do spotter (aparece só quando tem carro perto)
+- HUD de delta, última volta e combustível
+- Na aba Configurações, clique em "Posicionar overlays", arraste os overlays e clique em "Concluir posicionamento"
+
+**Gráficos e voltas**
+- Acelerador, freio, volante e velocidade dos últimos 20 s
+- Comparação da última volta com o seu recorde (velocidade e delta ao longo da volta)
+- Histórico das suas voltas, volta ideal e consistência. Tudo fica salvo em `Documentos\PilotApp`
+
+## O que ele NÃO faz (regras do LMU)
+- **Não mostra classificação, posições, gaps, nomes nem tempos de outros pilotos.** O app nem lê esses dados.
+  Dos outros carros, usa apenas posição, velocidade e classe, que é o mínimo que o spotter precisa.
+- **Só lê** a memória compartilhada oficial do plugin que vem com o jogo. Não escreve nada no jogo, não injeta
+  comandos, não usa macros e não mexe nos arquivos do jogo (exceto o botão opcional "Ativar plugin", explicado abaixo).
+- Funciona como o CrewChief, o SimHub e o próprio LMU Driver.
+
+## Instalação
+
+1. Dê dois cliques em `build.bat`. Ele usa o compilador que já vem no Windows, então não precisa instalar nada.
+   O app é gerado em `bin\PilotApp.exe`.
+2. Ative o plugin de telemetria do LMU (só precisa fazer uma vez):
+   - Abra o PilotApp, vá em **Configurações** e clique em **Ativar plugin**, com o LMU fechado. **ou**
+   - Faça à mão: edite `...\steamapps\common\Le Mans Ultimate\UserData\player\CustomPluginVariables.json`
+     e, no bloco `"rFactor2SharedMemoryMapPlugin64.dll"`, deixe `" Enabled": 1`.
+   - Se o arquivo `Plugins\rFactor2SharedMemoryMapPlugin64.dll` não existir na pasta do jogo, baixe-o no
+     repositório *rF2SharedMemoryMapPlugin* (TheIronWolf, GitHub) e copie para a pasta `Plugins`.
+3. No LMU, coloque o vídeo em **Sem bordas (Borderless)**. Em tela cheia exclusiva os overlays não aparecem.
+4. Abra o PilotApp (antes ou depois do jogo) e vá para a pista. O status fica verde: "LMU conectado".
+
+Para testar sem o jogo, clique em **Modo demonstração** no canto superior direito, ou rode `PilotApp.exe --demo`.
+
+## Dicas para o seu equipamento
+- **PXN VD4 (4 Nm):** na aba Pedais/volante, o indicador de torque fica vermelho quando chega perto do pico.
+  Se ele fica vermelho o tempo todo nas curvas, baixe a força do FFB do carro no LMU para não perder detalhes (clipping).
+- **Rotação:** deixe 900° no software da PXN e use a rotação automática por carro no LMU. A aba Configurações mostra
+  a rotação do carro atual.
+- **Ultrawide 3440×1440:** o radar fica por padrão no centro, um pouco abaixo da linha do horizonte, e o HUD de
+  delta fica no alto da tela. As duas posições podem ser mudadas.
+
+## Se o radar estiver espelhado
+Se o carro que está à sua esquerda aparecer à direita, marque **"Inverter esquerda/direita"** na aba Spotter.
+
+## Arquivos
+- `Documentos\PilotApp\config.ini`: configurações
+- `Documentos\PilotApp\voltas.csv`: todas as suas voltas (abre no Excel)
+- `Documentos\PilotApp\melhores\`: traçado do seu recorde por pista/carro, usado no delta
+- `Documentos\PilotApp\erros.log`: registro de erros, se houver
