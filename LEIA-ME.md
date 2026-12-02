@@ -21,6 +21,13 @@ Configuração pensada para: **Acer Agon 34" (ultrawide 21:9) + PXN VD4 + aro GT
 - "Limitador!" se você entrar no pit lane sem o limitador
 - Tempo de cada volta sua e aviso de combustível baixo
 
+**Voz de uma pessoa de verdade (aba Vozes)**
+- Grave a sua voz, ou a de um amigo, para cada frase do spotter (são 25 frases). Também dá para importar um arquivo .wav ou .mp3.
+- O app corta o silêncio do começo e do fim sozinho e ajusta o volume, para o aviso sair na hora.
+- Frases sem gravação continuam na voz do Windows. Tempos de volta e diferenças ("mais 0,4") têm números e
+  sempre usam a voz do Windows. Se quiser ouvir só gravações, desligue "Falar o tempo de cada volta" na aba Spotter.
+- Os áudios ficam em `Documentos\PilotApp\vozes` (um arquivo por frase). Para passar a voz para outro PC, é só copiar essa pasta.
+
 **Overlays sobre o jogo**
 - Radar do spotter (aparece só quando tem carro perto)
 - HUD de delta, última volta e combustível
@@ -68,4 +75,5 @@ Se o carro que está à sua esquerda aparecer à direita, marque **"Inverter esq
 - `Documentos\PilotApp\config.ini`: configurações
 - `Documentos\PilotApp\voltas.csv`: todas as suas voltas (abre no Excel)
 - `Documentos\PilotApp\melhores\`: traçado do seu recorde por pista/carro, usado no delta
+- `Documentos\PilotApp\vozes\`: suas gravações das frases do spotter
 - `Documentos\PilotApp\erros.log`: registro de erros, se houver

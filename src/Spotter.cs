@@ -33,10 +33,10 @@ namespace PilotApp
 
         public Spotter(Settings cfg, Voice voice) { this.cfg = cfg; this.voice = voice; }
 
-        void Say(string msg, bool urgent)
+        void Say(Phrase p, bool urgent)
         {
-            LastMessage = msg;
-            voice.Say(msg, urgent);
+            LastMessage = p.Text;
+            voice.Say(p, urgent);
         }
 
         void ResetSides() { Left = Right = false; leftClearStart = rightClearStart = -1; }
@@ -114,9 +114,11 @@ namespace PilotApp
                 if (!fasterCooldown.TryGetValue(faster.Id, out last) || now - last > 25)
                 {
                     fasterCooldown[faster.Id] = now; lastFaster = now;
-                    string who = fasterOtherClass && faster.VehicleClass.Length > 0 ? faster.VehicleClass : "Carro mais rápido";
-                    string side = Math.Abs(fasterRight) > 1.5 ? (fasterRight < 0 ? " pela esquerda" : " pela direita") : "";
-                    Say(who + " chegando" + side, false);
+                    Phrase p = Math.Abs(fasterRight) <= 1.5 ? Phrases.Faster : fasterRight < 0 ? Phrases.FasterLeft : Phrases.FasterRight;
+                    // sem gravação, a voz do Windows fala a classe (ex.: "Hypercar chegando pela esquerda")
+                    if (fasterOtherClass && faster.VehicleClass.Length > 0)
+                        p = new Phrase(p.Group, p.Key, faster.VehicleClass + p.Text.Substring("Carro mais rápido".Length));
+                    Say(p, false);
                 }
             }
 
@@ -144,17 +146,17 @@ namespace PilotApp
                 if ((Left || Right) && cfg.StillThere && now - stateSince > 6 && now - lastStill > 6)
                 {
                     lastStill = now;
-                    Say(Left && Right ? "Ainda no meio" : "Ainda aí", true);
+                    Say(Left && Right ? Phrases.StillMiddle : Phrases.StillThere, true);
                 }
                 return;
             }
 
             stateSince = now; lastStill = now;
-            string msg;
-            if (Left && Right) msg = "Três lado a lado, você no meio";
-            else if (Left) msg = (pL && pR) ? "Livre à direita" : "Carro à esquerda";
-            else if (Right) msg = (pL && pR) ? "Livre à esquerda" : "Carro à direita";
-            else msg = "Livre";
+            Phrase msg;
+            if (Left && Right) msg = Phrases.ThreeWide;
+            else if (Left) msg = (pL && pR) ? Phrases.ClearRight : Phrases.CarLeft;
+            else if (Right) msg = (pL && pR) ? Phrases.ClearLeft : Phrases.CarRight;
+            else msg = Phrases.Clear;
             Say(msg, true);
         }
 
@@ -163,7 +165,7 @@ namespace PilotApp
             if (cfg.AlertPitLimiter && s.InPits && !s.InGarage && s.LimiterAvailable && !s.Limiter && s.Speed > 8 && now - lastLimiter > 8)
             {
                 lastLimiter = now;
-                Say("Limitador!", true);
+                Say(Phrases.Limiter, true);
             }
 
             if (!cfg.AlertFlags) return;
@@ -171,15 +173,15 @@ namespace PilotApp
             if (s.Flag == 6 && s.IsRace && now - lastBlue > 25)
             {
                 lastBlue = now;
-                Say("Bandeira azul", false);
+                Say(Phrases.Blue, false);
             }
 
             int fcy = s.YellowFlagState;
             if (fcy != lastFcy)
             {
-                if (fcy == 1) Say("Bandeira amarela geral, reduza", true);
-                else if (fcy == 6) Say("Prepare-se, a pista vai abrir", false);
-                else if (fcy == 0 && lastFcy > 0) Say("Bandeira verde", false);
+                if (fcy == 1) Say(Phrases.FullYellow, true);
+                else if (fcy == 6) Say(Phrases.Resume, false);
+                else if (fcy == 0 && lastFcy > 0) Say(Phrases.Green, false);
                 lastFcy = fcy;
             }
 
@@ -187,8 +189,8 @@ namespace PilotApp
             {
                 bool cur = s.SectorFlags[s.Sector] == 1;
                 bool next = s.SectorFlags[(s.Sector + 1) % 3] == 1;
-                if (cur && !lastCurYellow) Say("Amarela neste setor, cuidado", false);
-                else if (next && !lastNextYellow) Say("Amarela no próximo setor", false);
+                if (cur && !lastCurYellow) Say(Phrases.YellowHere, false);
+                else if (next && !lastNextYellow) Say(Phrases.YellowNext, false);
                 lastCurYellow = cur; lastNextYellow = next;
             }
         }
@@ -196,30 +198,33 @@ namespace PilotApp
         /// <summary>Chamado pelo Engine ao final de cada volta sua.</summary>
         public void OnLap(LapRecord r, Engine e)
         {
-            var parts = new List<string>();
+            // chave = frase gravável; null = texto com números (sempre voz do Windows)
+            var parts = new List<KeyValuePair<string, string>>();
+            Action<Phrase> add = p => parts.Add(new KeyValuePair<string, string>(p.Key, p.Text));
+            Action<string> addText = t => parts.Add(new KeyValuePair<string, string>(null, t));
             if (cfg.AnnounceLapTimes && r.Valid && !r.Pit)
             {
-                string t = SpeakTime(r.Time);
-                if (r.PersonalBest) parts.Add("Recorde pessoal! " + t);
-                else if (r.SessionBest) parts.Add("Melhor volta da sessão, " + t);
-                else
+                if (r.PersonalBest) add(Phrases.PersonalBest);
+                else if (r.SessionBest) add(Phrases.SessionBest);
+                addText(SpeakTime(r.Time));
+                if (!r.PersonalBest && !r.SessionBest && e.PersonalBest > 0)
                 {
-                    parts.Add(t);
-                    if (e.PersonalBest > 0)
-                    {
-                        double d = r.Time - e.PersonalBest;
-                        parts.Add((d >= 0 ? "mais " : "menos ") + Math.Abs(d).ToString("0.0", PtBr));
-                    }
+                    double d = r.Time - e.PersonalBest;
+                    addText((d >= 0 ? "mais " : "menos ") + Math.Abs(d).ToString("0.0", PtBr));
                 }
             }
-            else if (cfg.AnnounceLapTimes && !r.Valid && !r.Pit) parts.Add("Volta inválida");
+            else if (cfg.AnnounceLapTimes && !r.Valid && !r.Pit) add(Phrases.InvalidLap);
 
             if (cfg.AlertFuel && e.FuelLapsLeft > 0)
             {
-                if (e.FuelLapsLeft < 1.3) parts.Add("Combustível crítico, entre nos boxes nesta volta");
-                else if (e.FuelLapsLeft < 4) parts.Add("Combustível para " + Math.Floor(e.FuelLapsLeft).ToString("0") + " voltas");
+                if (e.FuelLapsLeft < 1.3) add(Phrases.FuelCritical);
+                else if (e.FuelLapsLeft < 4) add(Phrases.Fuel((int)Math.Floor(e.FuelLapsLeft)));
             }
-            if (parts.Count > 0) Say(string.Join(". ", parts), false);
+            if (parts.Count > 0)
+            {
+                LastMessage = parts[parts.Count - 1].Value;
+                voice.SaySequence(parts);
+            }
         }
 
         static string SpeakTime(double t)

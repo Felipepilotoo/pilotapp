@@ -4,6 +4,7 @@ App de telemetria para Windows com spotter por voz em português, para o Le Mans
 
 - Painel ao vivo do seu carro: marcha, velocidade, delta, setores, combustível, pneus e freios
 - Spotter por voz: carro à esquerda/direita, três lado a lado, livre, carro mais rápido chegando, bandeiras, limitador
+- Voz de uma pessoa de verdade: grave (ou importe) um áudio para cada frase do spotter
 - Overlays sobre o jogo: radar e HUD de delta
 - Não mostra classificação nem dados de outros pilotos, e só lê a telemetria (não envia nada ao jogo)
 

@@ -40,9 +40,9 @@ namespace PilotApp
 
             Ui.Button(side, "Testar voz", x, y, 120, () =>
             {
-                m.VoiceRef.Say("Carro à esquerda", true);
+                m.VoiceRef.Say(Phrases.CarLeft, true);
                 var t = new Timer { Interval = 1600 };
-                t.Tick += (s, e) => { t.Stop(); t.Dispose(); m.VoiceRef.Say("Livre", true); };
+                t.Tick += (s, e) => { t.Stop(); t.Dispose(); m.VoiceRef.Say(Phrases.Clear, true); };
                 t.Start();
             }, true);
             side.Height = y + 50;

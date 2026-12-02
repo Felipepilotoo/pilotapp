@@ -59,7 +59,7 @@ namespace PilotApp
             Controls.Add(nav);
             Controls.Add(header);
 
-            pages = new Page[] { new DashboardPage(this), new ChartsPage(this), new LapsPage(this), new SpotterPage(this), new SettingsPage(this) };
+            pages = new Page[] { new DashboardPage(this), new ChartsPage(this), new LapsPage(this), new SpotterPage(this), new VoicesPage(this), new SettingsPage(this) };
             foreach (var p in pages) { p.Dock = DockStyle.Fill; p.Visible = false; content.Controls.Add(p); }
             ShowPage(0);
 
@@ -69,6 +69,7 @@ namespace PilotApp
             FormClosing += (s, e) =>
             {
                 timer.Stop();
+                Recorder.Cancel();
                 Cfg.Save();
                 if (radar != null) radar.Close();
                 if (deltaOv != null) deltaOv.Close();
@@ -77,7 +78,7 @@ namespace PilotApp
             };
         }
 
-        public static readonly string[] PageNames = { "Painel", "Gráficos", "Voltas", "Spotter", "Configurações" };
+        public static readonly string[] PageNames = { "Painel", "Gráficos", "Voltas", "Spotter", "Vozes", "Configurações" };
         public int CurrentPage { get { return current; } }
 
         public void ShowPage(int i)
@@ -172,6 +173,7 @@ namespace PilotApp
             live = ok && Source.Live;
             if (live) EngineRef.Update(Snap, dt);
             SpotterRef.Update(Snap, live, now);
+            VoiceRef.Pump();
 
             UpdateOverlays();
 
@@ -252,7 +254,7 @@ namespace PilotApp
             readonly MainForm f;
             int hover = -1;
             const int ItemH = 46, Top0 = 16;
-            static readonly string[] Icons = { "◉", "∿", "≡", "◎", "⚙" };
+            static readonly string[] Icons = { "◉", "∿", "≡", "◎", "♪", "⚙" };
 
             public NavBar(MainForm f)
             {

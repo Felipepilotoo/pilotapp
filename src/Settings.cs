@@ -14,6 +14,7 @@ namespace PilotApp
         public int VoiceVolume = 100;
         public int VoiceRate = 2;
         public string VoiceName = "";
+        public bool UseRecordings = true;   // usar as gravações do usuário quando existirem
         public bool SpotterEnabled = true;
         public bool InvertSides = false;
         public double CarLength = 4.8;
